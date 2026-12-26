@@ -7,8 +7,10 @@ final class AppModel: ObservableObject {
         case settings
         case themes
         case gameMenu
+        #if DEBUG
         case debugUnlock
         case debugLab
+        #endif
 
         var id: String { rawValue }
     }
@@ -17,13 +19,17 @@ final class AppModel: ObservableObject {
     @Published var progress: GameProgress
     @Published var session: GameSessionController?
     @Published var activeSheet: Sheet?
-    @Published private(set) var debugToolkit: DebugToolkitState
+    #if DEBUG
+    @Published private(set) var debugToolkit = DebugToolkitStore.shared.loadState()
+    #endif
 
     private let persistence = PersistenceStore.shared
-    private let debugToolkitStore = DebugToolkitStore.shared
     private let audioManager = AudioManager.shared
     private let gameCenter = GameCenterManager.shared
     private let hapticsManager = HapticsManager.shared
+
+    #if DEBUG
+    private let debugToolkitStore = DebugToolkitStore.shared
     private var oceanThemeTapTimestamps: [Date] = []
 
     private enum DebugUnlock {
@@ -31,16 +37,15 @@ final class AppModel: ObservableObject {
         static let requiredTapCount = 10
         static let rapidWindow: TimeInterval = 4
     }
+    #endif
 
     init() {
         settings = persistence.loadSettings()
         progress = persistence.loadProgress()
-        debugToolkit = debugToolkitStore.loadState()
 
         BundleAsset.preloadGameplaySpriteTextures()
         audioManager.apply(settings: settings)
         hapticsManager.apply(settings: settings)
-        audioManager.playMusic(for: settings.theme)
         gameCenter.authenticateIfNeeded()
     }
 
@@ -48,6 +53,7 @@ final class AppModel: ObservableObject {
         persistence.loadSnapshot() != nil
     }
 
+    #if DEBUG
     var isDebugUnlocked: Bool {
         debugToolkit.isUnlocked
     }
@@ -55,6 +61,7 @@ final class AppModel: ObservableObject {
     var isDebugSessionActive: Bool {
         session?.isDebugSession == true
     }
+    #endif
 
     func present(_ sheet: Sheet) {
         activeSheet = sheet
@@ -67,27 +74,15 @@ final class AppModel: ObservableObject {
     func updateTheme(_ theme: ThemeStyle) {
         settings.theme = theme
         persistence.saveSettings(settings)
-        audioManager.apply(settings: settings)
         hapticsManager.playSelection()
-        audioManager.playMusic(for: theme)
         session?.updateTheme(theme)
     }
 
     func handleThemeSelection(_ theme: ThemeStyle) {
         updateTheme(theme)
+        #if DEBUG
         registerHiddenDebugTap(for: theme)
-    }
-
-    func updateMusicEnabled(_ enabled: Bool) {
-        settings.musicEnabled = enabled
-        persistence.saveSettings(settings)
-        audioManager.apply(settings: settings)
-        hapticsManager.playSelection()
-        if enabled {
-            audioManager.playMusic(for: settings.theme)
-        } else {
-            audioManager.stopMusic()
-        }
+        #endif
     }
 
     func updateSoundEnabled(_ enabled: Bool) {
@@ -114,11 +109,13 @@ final class AppModel: ObservableObject {
     }
 
     func restartCurrentRun() {
+        #if DEBUG
         if session?.isDebugSession == true {
             startDebugGame()
-        } else {
-            startNewGame()
+            return
         }
+        #endif
+        startNewGame()
     }
 
     func resumeSavedGame() {
@@ -126,6 +123,7 @@ final class AppModel: ObservableObject {
         beginSession(snapshot: persistence.loadSnapshot(), debugConfiguration: nil)
     }
 
+    #if DEBUG
     func startDebugGame() {
         guard debugToolkit.isUnlocked else { return }
 
@@ -171,6 +169,7 @@ final class AppModel: ObservableObject {
             session = nil
         }
     }
+    #endif
 
     func returnToMenu(clearSnapshot: Bool = false) {
         if clearSnapshot {
@@ -237,7 +236,7 @@ final class AppModel: ObservableObject {
         case .inactive, .background:
             saveActiveSnapshot()
         case .active:
-            audioManager.playMusic(for: settings.theme)
+            gameCenter.authenticateIfNeeded()
         @unknown default:
             break
         }
@@ -295,6 +294,7 @@ final class AppModel: ObservableObject {
         persistence.saveSnapshot(snapshot)
     }
 
+    #if DEBUG
     private func registerHiddenDebugTap(for theme: ThemeStyle) {
         guard theme == .ocean else {
             oceanThemeTapTimestamps.removeAll()
@@ -312,6 +312,7 @@ final class AppModel: ObservableObject {
 
         activeSheet = debugToolkit.isUnlocked ? .debugLab : .debugUnlock
     }
+    #endif
 }
 
 @MainActor

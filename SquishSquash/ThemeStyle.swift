@@ -41,17 +41,6 @@ enum ThemeStyle: String, CaseIterable, Codable, Identifiable {
         }
     }
 
-    var musicResource: String {
-        switch self {
-        case .nocturne:
-            return "bgm_nocturne"
-        case .harvest:
-            return "bgm_classic"
-        case .ocean:
-            return "bgm_nocturne"
-        }
-    }
-
     var gameplayBackdropResource: String {
         switch self {
         case .nocturne:

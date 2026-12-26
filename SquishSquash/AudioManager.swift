@@ -15,7 +15,6 @@ final class AudioManager: NSObject, ObservableObject {
     }
 
     private var settings = GameSettings()
-    private var musicPlayer: AVAudioPlayer?
     private var effectPlayersByEffect: [Effect: [AVAudioPlayer]] = [:]
     private var effectURLs: [Effect: URL] = [:]
 
@@ -27,38 +26,6 @@ final class AudioManager: NSObject, ObservableObject {
     func apply(settings: GameSettings) {
         self.settings = settings
         preloadEffectURLsIfNeeded()
-        if !settings.musicEnabled {
-            stopMusic()
-        }
-    }
-
-    func playMusic(for theme: ThemeStyle) {
-        guard settings.musicEnabled else {
-            stopMusic()
-            return
-        }
-
-        guard let url = BundleAsset.audioURL(named: theme.musicResource) else { return }
-        guard musicPlayer?.url != url else {
-            if musicPlayer?.isPlaying == false {
-                musicPlayer?.play()
-            }
-            return
-        }
-
-        do {
-            musicPlayer = try AVAudioPlayer(contentsOf: url)
-            musicPlayer?.numberOfLoops = -1
-            musicPlayer?.volume = 0.42
-            musicPlayer?.prepareToPlay()
-            musicPlayer?.play()
-        } catch {
-            musicPlayer = nil
-        }
-    }
-
-    func stopMusic() {
-        musicPlayer?.stop()
     }
 
     func playEffect(_ effect: Effect) {

@@ -80,13 +80,14 @@ enum DebugDropChoice: String, CaseIterable, Codable, Identifiable {
     }
 }
 
+struct DebugRunConfiguration {
+    var preferredDropChoice: DebugDropChoice
+}
+
+#if DEBUG
 struct DebugToolkitState: Codable {
     var isUnlocked = false
     var preferredDropChoice: DebugDropChoice = .random
-}
-
-struct DebugRunConfiguration {
-    var preferredDropChoice: DebugDropChoice
 }
 
 final class DebugToolkitStore {
@@ -107,3 +108,4 @@ final class DebugToolkitStore {
         defaults.set(data, forKey: key)
     }
 }
+#endif

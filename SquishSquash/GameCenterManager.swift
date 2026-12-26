@@ -3,7 +3,7 @@ import GameKit
 import UIKit
 
 @MainActor
-final class GameCenterManager: NSObject, ObservableObject, GKGameCenterControllerDelegate {
+final class GameCenterManager: NSObject, ObservableObject {
     static let shared = GameCenterManager()
 
     @Published private(set) var isAuthenticated = false
@@ -70,23 +70,13 @@ final class GameCenterManager: NSObject, ObservableObject, GKGameCenterControlle
     }
 
     func showLeaderboards() {
-        guard isGameCenterAvailable else { return }
-
-        if GKLocalPlayer.local.isAuthenticated {
-            presentGameCenter(state: .leaderboards)
-        } else {
-            authenticateIfNeeded()
-        }
+        guard isGameCenterAvailable, GKLocalPlayer.local.isAuthenticated else { return }
+        GKAccessPoint.shared.trigger(state: .leaderboards) {}
     }
 
     func showAchievements() {
-        guard isGameCenterAvailable else { return }
-
-        if GKLocalPlayer.local.isAuthenticated {
-            presentGameCenter(state: .achievements)
-        } else {
-            authenticateIfNeeded()
-        }
+        guard isGameCenterAvailable, GKLocalPlayer.local.isAuthenticated else { return }
+        GKAccessPoint.shared.trigger(state: .achievements) {}
     }
 
     func reportProgress(totalSquashes: Int, highScore: Int, usedWildSquash: Bool) {
@@ -122,18 +112,6 @@ final class GameCenterManager: NSObject, ObservableObject, GKGameCenterControlle
     private func refreshAuthenticationState() {
         isAuthenticated = isGameCenterAvailable && GKLocalPlayer.local.isAuthenticated
         GKAccessPoint.shared.isActive = false
-    }
-
-    private func presentGameCenter(state: GKGameCenterViewControllerState) {
-        guard let topController = Self.topViewController() else { return }
-
-        let controller = GKGameCenterViewController(state: state)
-        controller.gameCenterDelegate = self
-        topController.present(controller, animated: true)
-    }
-
-    func gameCenterViewControllerDidFinish(_ gameCenterViewController: GKGameCenterViewController) {
-        gameCenterViewController.dismiss(animated: true)
     }
 
     @MainActor

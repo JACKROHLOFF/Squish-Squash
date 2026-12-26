@@ -2,7 +2,6 @@ import Foundation
 
 struct GameSettings: Codable {
     var theme: ThemeStyle = .nocturne
-    var musicEnabled = true
     var soundEnabled = true
     var hapticsEnabled = true
 }

@@ -32,10 +32,12 @@ struct ContentView: View {
                         ThemePickerSheet()
                     case .gameMenu:
                         GameMenuSheet()
+                    #if DEBUG
                     case .debugUnlock:
                         DebugUnlockSheet()
                     case .debugLab:
                         DebugLabSheet()
+                    #endif
                     }
                 }
                 .id(sheet.id)
@@ -49,6 +51,7 @@ struct ContentView: View {
 
 private struct MainMenuView: View {
     @EnvironmentObject private var appModel: AppModel
+    @ObservedObject private var gameCenter = GameCenterManager.shared
     
     var body: some View {
         GeometryReader { proxy in
@@ -76,8 +79,10 @@ private struct MainMenuView: View {
                     
                     HStack(spacing: 24) {
                         GlassIconButton(theme: appModel.settings.theme, systemName: "gearshape.fill", action: { appModel.present(.settings) })
-                        GlassIconButton(theme: appModel.settings.theme, systemName: "trophy.fill", action: { appModel.showLeaderboards() })
-                        GlassIconButton(theme: appModel.settings.theme, systemName: "sparkles.rectangle.stack.fill", action: { appModel.showAchievements() })
+                        if gameCenter.isAuthenticated {
+                            GlassIconButton(theme: appModel.settings.theme, systemName: "trophy.fill", action: { appModel.showLeaderboards() })
+                            GlassIconButton(theme: appModel.settings.theme, systemName: "sparkles.rectangle.stack.fill", action: { appModel.showAchievements() })
+                        }
                     }
                     .padding(.bottom, 16)
                     
@@ -285,7 +290,7 @@ private struct GameSceneView: UIViewRepresentable {
         view.ignoresSiblingOrder = true
         view.shouldCullNonVisibleNodes = true
         view.isMultipleTouchEnabled = false
-        view.preferredFramesPerSecond = min(UIScreen.main.maximumFramesPerSecond, 60)
+        view.preferredFramesPerSecond = 60
         view.presentScene(scene)
         return view
     }
@@ -295,7 +300,7 @@ private struct GameSceneView: UIViewRepresentable {
         uiView.backgroundColor = .clear
         uiView.allowsTransparency = true
         uiView.isMultipleTouchEnabled = false
-        uiView.preferredFramesPerSecond = min(UIScreen.main.maximumFramesPerSecond, 60)
+        uiView.preferredFramesPerSecond = 60
         if uiView.scene !== scene {
             uiView.presentScene(scene)
         }
@@ -321,6 +326,7 @@ private struct GameMenuSheet: View {
                     appModel.returnToMenuFromCurrentSession()
                 }
 
+                #if DEBUG
                 if appModel.isDebugUnlocked {
                     GlassCompactButton(
                         title: appModel.isDebugSessionActive ? "Debug Lab On" : "Debug Lab",
@@ -329,9 +335,9 @@ private struct GameMenuSheet: View {
                         appModel.openDebugLab()
                     }
                 }
+                #endif
 
                 HStack(spacing: 14) {
-                    GlassTogglePill(systemName: appModel.settings.musicEnabled ? "music.note" : "music.note.slash", isOn: appModel.settings.musicEnabled) { appModel.updateMusicEnabled(!appModel.settings.musicEnabled) }
                     GlassTogglePill(systemName: appModel.settings.soundEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill", isOn: appModel.settings.soundEnabled) { appModel.updateSoundEnabled(!appModel.settings.soundEnabled) }
                     GlassTogglePill(systemName: appModel.settings.hapticsEnabled ? "dot.radiowaves.left.and.right" : "iphone.slash", isOn: appModel.settings.hapticsEnabled) { appModel.updateHapticsEnabled(!appModel.settings.hapticsEnabled) }
                 }
@@ -347,7 +353,6 @@ private struct SettingsSheet: View {
         GlassSheet {
             VStack(spacing: 14) {
                 HStack(spacing: 14) {
-                    GlassTogglePill(systemName: appModel.settings.musicEnabled ? "music.note" : "music.note.slash", isOn: appModel.settings.musicEnabled) { appModel.updateMusicEnabled(!appModel.settings.musicEnabled) }
                     GlassTogglePill(systemName: appModel.settings.soundEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill", isOn: appModel.settings.soundEnabled) { appModel.updateSoundEnabled(!appModel.settings.soundEnabled) }
                     GlassTogglePill(systemName: appModel.settings.hapticsEnabled ? "dot.radiowaves.left.and.right" : "iphone.slash", isOn: appModel.settings.hapticsEnabled) { appModel.updateHapticsEnabled(!appModel.settings.hapticsEnabled) }
                 }
@@ -361,6 +366,7 @@ private struct SettingsSheet: View {
                     }
                 }
 
+                #if DEBUG
                 if appModel.isDebugUnlocked {
                     GlassCompactButton(
                         title: appModel.isDebugSessionActive ? "Debug Lab On" : "Debug Lab",
@@ -369,6 +375,7 @@ private struct SettingsSheet: View {
                         appModel.openDebugLab()
                     }
                 }
+                #endif
             }
         }
     }
@@ -895,14 +902,6 @@ private struct StudioToggleBoard: View {
 
                 HStack(spacing: 10) {
                     StudioToggleButton(
-                        title: "Music",
-                        systemName: appModel.settings.musicEnabled ? "music.note.list" : "music.note.slash",
-                        isOn: appModel.settings.musicEnabled
-                    ) {
-                        appModel.updateMusicEnabled(!appModel.settings.musicEnabled)
-                    }
-
-                    StudioToggleButton(
                         title: "Sound",
                         systemName: appModel.settings.soundEnabled ? "speaker.wave.2.fill" : "speaker.slash.fill",
                         isOn: appModel.settings.soundEnabled
@@ -1246,6 +1245,7 @@ private struct ThemePickerSheet: View {
     }
 }
 
+#if DEBUG
 private struct DebugUnlockSheet: View {
     @EnvironmentObject private var appModel: AppModel
     @State private var pin = ""
@@ -1400,6 +1400,7 @@ private struct DebugDropChoiceButton: View {
         .buttonStyle(.plain)
     }
 }
+#endif
 
 private struct ThemeCard: View {
     let theme: ThemeStyle
