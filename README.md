@@ -42,8 +42,8 @@ The game runs without it, and the leaderboard and achievement buttons stay hidde
 ## Contributing
 
 - Change sizes, scores or the drop mix in `VegitableSpritesKind.swift`.
-- There are no automated tests. Before opening a pull request, play a full game and check that a saved game resumes.
+- GitHub builds every push in Debug and Release. There are no automated tests, so before opening a pull request, play a full game and check that a saved game resumes.
 
 ---
 
-The vegetable art was made with AI image tools. No license has been chosen yet.
+The vegetable art was made with AI image tools.
